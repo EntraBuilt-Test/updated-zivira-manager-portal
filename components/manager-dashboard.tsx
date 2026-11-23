@@ -275,14 +275,11 @@ export function ManagerDashboardPanel() {
         <div className="flex-1 overflow-hidden h-6 text-slate-600 dark:text-slate-300 flex items-center">
           <span className="truncate transition-opacity duration-300">
             {liveStats.latest ? (
-              <>📍 <strong>{liveStats.latestRep}</strong> logged a call{liveStats.latestDoctor ? <> with <strong>{liveStats.latestDoctor}</strong></> : null} · <span className="text-slate-400">{timeAgo(liveStats.latest.createdAt ?? liveStats.latest.visitDate)}</span>{liveStats.latest.status ? ` · ${String(liveStats.latest.status).replace(/_/g, " ")}` : ""}</>
+              <><strong>{liveStats.latestRep}</strong> logged a call{liveStats.latestDoctor ? <> with <strong>{liveStats.latestDoctor}</strong></> : null} · <span className="text-slate-400">{timeAgo(liveStats.latest.createdAt ?? liveStats.latest.visitDate)}</span>{liveStats.latest.status ? ` · ${String(liveStats.latest.status).replace(/_/g, " ")}` : ""}</>
             ) : (
               <>No calls logged by your team yet.</>
             )}
           </span>
-        </div>
-        <div className="flex items-center space-x-2 text-[11px] text-slate-400">
-          <span className="text-brand-600 dark:text-brand-400 font-semibold cursor-pointer hover:underline">View Live GPS Map</span>
         </div>
       </section>
 

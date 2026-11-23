@@ -147,7 +147,7 @@ export function ManagerExpenseClaims() {
       </section>
 
       {/* Operational KPI Row */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800/80 p-4 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Pending Review</span>
@@ -170,20 +170,6 @@ export function ManagerExpenseClaims() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800/80 p-4 shadow-sm relative overflow-hidden">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Conveyance &amp; Fuel</span>
-            <span className="p-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-              <Shield size={14} />
-            </span>
-          </div>
-          <div className="mt-2">
-            <span className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">Verified</span>
-          </div>
-          <p className="mt-1.5 text-xs text-emerald-600 font-medium flex items-center gap-1">
-            <Check size={12} /> GPS telemetry sync active
-          </p>
-        </div>
 
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800/80 p-4 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">

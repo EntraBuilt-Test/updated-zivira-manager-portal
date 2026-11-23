@@ -192,14 +192,6 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
         
         {/* Live Status Strip */}
         <div className="hidden xl:flex items-center space-x-6 text-xs bg-slate-50 dark:bg-slate-800/60 px-4 py-1.5 rounded-full border border-slate-200/80 dark:border-slate-700/60">
-          <div className="flex items-center space-x-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-            </span>
-            <span className="font-medium text-slate-600 dark:text-slate-300">Live Territory GPS Sync: <strong className="text-emerald-600 dark:text-emerald-400">Optimal</strong></span>
-          </div>
-          <div className="h-3 w-px bg-slate-300 dark:bg-slate-700"></div>
           <div className="text-slate-500 dark:text-slate-400">
             Active Roster: <span className="font-semibold text-slate-800 dark:text-slate-200">5 / 5 Deployed</span>
           </div>

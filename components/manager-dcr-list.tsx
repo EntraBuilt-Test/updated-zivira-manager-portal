@@ -201,7 +201,7 @@ export function ManagerDcrList() {
             </span>
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">Team DCRs</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Review, verify call GPS telemetry, inputs distribution, and approve daily call reports submitted by your team.</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Review inputs distribution and approve daily call reports submitted by your team.</p>
         </div>
 
         {/* Action Buttons Strip */}

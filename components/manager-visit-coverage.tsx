@@ -158,7 +158,7 @@ export function ManagerVisitCoverage() {
       {error && <p className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{error}</p>}
 
       {/* KPI Metrics Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs relative overflow-hidden">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
             <span>Total HCPs In Scope</span>
@@ -210,18 +210,6 @@ export function ManagerVisitCoverage() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
-            <span>GPS Call Compliance</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200/70">Verified</span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">—</span>
-          </div>
-          <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-            Shown per DCR in the approval screen
-          </div>
-        </div>
       </section>
 
       {/* Filter and Legend Toolbar */}
