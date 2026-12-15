@@ -7,7 +7,8 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { apiClient, clearToken, type ManagerNotice } from "@/lib/api-client";
+import { apiClient, clearToken, type ManagerNotice, gateApi } from "@/lib/api-client";
+import { OnboardingGate } from "@/components/onboarding-gate";
 import { InfoAnnouncements } from "@/components/info-popups";
 
 // Round G item 3 — the bell dropdown preview used to render 3 hardcoded
@@ -162,6 +163,15 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
     return { ...item, count: raw === null ? null : `${raw}${item.countSuffix ?? ""}` };
   });
 
+  // Dec 2026 -- new joiner: set password + onboarding first; the app stays closed until submitted.
+  const [gateState, setGateState] = useState<"checking" | "open" | "blocked">("checking");
+  useEffect(() => {
+    if (pathname === "/manager/login" || pathname === "/manager/auto-login" || gateState !== "checking") return;
+    gateApi.gate()
+      .then((r) => setGateState(r.data.mustChangePassword || r.data.needsOnboarding ? "blocked" : "open"))
+      .catch(() => setGateState("open"));
+  }, [pathname, gateState]);
+
   const toggleTheme = (newTheme: "light"|"dark") => {
     setTheme(newTheme);
     document.documentElement.classList.add(newTheme);
@@ -171,7 +181,9 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
 
   if (pathname === "/manager/login") return <>{children}</>;
 
-  function signOut() { clearToken(); router.push("/manager/login"); }
+  function signOut() { clearToken(); setGateState("checking"); router.push("/manager/login"); }
+  if (gateState === "checking" && pathname !== "/manager/auto-login") return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Checking your session…</div>;
+  if (gateState === "blocked" && pathname !== "/manager/auto-login") return <OnboardingGate api={gateApi} accent="#4f46e5" appName="Zivira Manager" onDone={() => setGateState("open")} onSignOut={signOut} />;
 
   return (
     <div className="h-screen w-full flex flex-col overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 transition-colors duration-200">
