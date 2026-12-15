@@ -183,7 +183,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
 
   function signOut() { clearToken(); setGateState("checking"); router.push("/manager/login"); }
   if (gateState === "checking" && pathname !== "/manager/auto-login") return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Checking your session…</div>;
-  if (gateState === "blocked" && pathname !== "/manager/auto-login") return <OnboardingGate api={gateApi} accent="#4f46e5" appName="Zivira Manager" onDone={() => setGateState("open")} onSignOut={signOut} />;
+  if (gateState === "blocked" && pathname !== "/manager/auto-login") return <OnboardingGate api={gateApi} accent="#0d9488" appName="Zivira Manager" onDone={() => setGateState("open")} onSignOut={signOut} />;
 
   return (
     <div className="h-screen w-full flex flex-col overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 transition-colors duration-200">

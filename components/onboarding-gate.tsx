@@ -82,7 +82,7 @@ const OPTIONAL_DOCS = new Set(["Experience Letter"]);
 const MAX_BYTES = 3 * 1024 * 1024;
 
 const card = "bg-white rounded-2xl border border-slate-200 shadow-sm p-5";
-const input = "w-full h-11 px-3 rounded-lg border text-sm bg-white text-slate-900 outline-none focus:ring-2";
+const input = "w-full h-11 px-3 rounded-lg border text-sm bg-white text-slate-900 outline-none focus:ring-2 focus:ring-[color:var(--gate-accent)]";
 
 export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { api: GateApi; accent: string; appName: string; onDone: () => void; onSignOut: () => void }) {
   const [gate, setGate] = useState<GateInfo | null>(null);
@@ -142,7 +142,7 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
       finally { setBusy(false); }
     };
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-8">
+      <div className="min-h-screen bg-slate-50 px-4 py-8" style={{ ["--gate-accent" as string]: accent }}>
         <div className="max-w-md mx-auto">
           {header}
           <div className={card}>
@@ -200,7 +200,7 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
       finally { setBusy(false); }
     };
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-8">
+      <div className="min-h-screen bg-slate-50 px-4 py-8" style={{ ["--gate-accent" as string]: accent }}>
         <div className="max-w-md mx-auto">
           {header}
           {progress}
@@ -265,7 +265,7 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
     return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: bg, color: fg }}>{label}</span>;
   };
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8">
+    <div className="min-h-screen bg-slate-50 px-4 py-8" style={{ ["--gate-accent" as string]: accent }}>
       <div className="max-w-md mx-auto">
         {header}
         {progress}
