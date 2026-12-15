@@ -1,7 +1,7 @@
 "use client";
 import clsx from "clsx";
 import { 
-  BarChart3, Bell, CalendarOff, FileText, Grid3x3, Home, LogOut, MapPinned, Moon, Receipt, ShieldAlert, Sun, Users, UsersRound, Megaphone, ChevronDown, ClipboardCheck, Stethoscope, MessageCircle
+  BarChart3, Bell, CalendarOff, FileText, Grid3x3, Home, LogOut, MapPinned, Moon, Receipt, ShieldAlert, Sun, Users, UsersRound, Megaphone, ChevronDown, ClipboardCheck, Stethoscope, MessageCircle, Wallet
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
@@ -62,6 +62,8 @@ const baseNav: BaseNavItem[] = [
   { href: "/manager/compliance",     title: "Compliance",       icon: ShieldAlert },
   { href: "/manager/rep-analysis",   title: "Rep Analysis",     icon: UsersRound },
   { href: "/manager/team",           title: "My Team",          icon: Users },
+  // Dec 2026 -- My HR: own payslips, tax, incentives, loans, leave, documents, exit.
+  { href: "/manager/my-hr",          title: "My HR",            icon: Wallet },
   // Items 4/6 (post-launch robustness round) -- real Circulars (File
   // Upload Designation-wise, filtered to this manager's own designation)
   // and Manuals (User Manual Upload), neither of which had any manager-

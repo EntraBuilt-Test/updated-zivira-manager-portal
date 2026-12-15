@@ -320,3 +320,15 @@ export const gateApi: GateApi = {
     request(`/ess/onboarding/documents/${encodeURIComponent(docName)}`, { method: "POST", body: JSON.stringify(body) }) as never,
   submit: () => request("/ess/onboarding/submit", { method: "POST", body: "{}" }) as never
 };
+
+// Dec 2026 -- "My HR" (payslips, tax, incentives, loans, leave, documents, exit). Backend: /ess/* (own records only).
+import type { MyHrApi } from "@/components/my-hr";
+export const myHrApi: MyHrApi = {
+  payslips: () => request("/ess/payslips", { cache: "no-store" }) as never,
+  loans: () => request("/ess/loans", { cache: "no-store" }) as never,
+  profile: () => request("/ess/profile", { cache: "no-store" }) as never,
+  onboarding: () => request("/ess/onboarding", { cache: "no-store" }) as never,
+  leaves: () => request("/ess/leave", { cache: "no-store" }) as never,
+  leaveTypes: () => request("/ess/leave/types") as never,
+  applyLeave: (body) => request("/ess/leave", { method: "POST", body: JSON.stringify(body) })
+};
