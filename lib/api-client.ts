@@ -202,6 +202,8 @@ export const apiClient = {
   warmUp: () => fetch(`${API_BASE_URL}/health`, { cache: "no-store" }).catch(() => undefined),
   login: (username: string, password: string) =>
     request<{ token: string }>("/auth/login", { method: "POST", body: JSON.stringify({ username, password, portal: "FIELD_FORCE" }) }),
+  // Dec 2026 -- is this login allowed in the Manager app (manager role or has a team)?
+  managerAccess: () => request<{ ok: boolean; employeeCode: string; name: string; designation: string }>("/manager/access"),
   dashboard: () => request<ManagerDashboard>("/manager/dashboard"),
   // Item 3 — real notifications: tenant-wide Admin broadcasts plus notices
   // targeted at this manager (another manager voiding/reassigning one of
