@@ -11,6 +11,9 @@ export type Payslip = {
   workingDays: number; lwpDays: number; lwpDeduction: number; incentive: number; incentiveNote?: string | null;
   loanDeduction: number; arrears: number; estimatedTax: number; pfEmployee: number; professionalTax: number;
   esiEmployee: number; otHours: number; otAmount: number; netPay: number; status: string;
+  // Dec 2026 -- every CTC component (from the backend): allowance split + the CTC in force for the month
+  allowanceParts?: [string, number][];
+  ctc?: { label: string; effectiveFrom: string | null; basic: number; hra: number; edu: number; medical: number; uniform: number; bonus: number; lta: number; supplementary: number; grossMonthly: number; grossAnnual: number; pf: number; bonusAnnual: number; gratuityAnnual: number; ltaAnnual: number; totalCtc: number } | null;
 };
 export type MyLoan = { id: string; principal: number; emiAmount: number; remainingBalance: number; reason?: string | null; startMonth: string; status: string };
 export type MyLeave = { id: string; leaveType: string; fromDate: string; toDate: string; days: number; reason?: string | null; status: string };
@@ -84,7 +87,7 @@ export function MyHr({ api, accent, showLeave }: { api: MyHrApi; accent: string;
         <div className="flex flex-col gap-2">
           {sorted.map((p) => {
             const isOpen = open === p.id;
-            const earn: [string, number][] = [["Basic", p.basic], ["HRA", p.hra], ["Allowance", p.allowance], ["Incentive", p.incentive], ["Arrears", p.arrears], ["Overtime", p.otAmount]];
+            const earn: [string, number][] = [["Basic", p.basic], ["HRA", p.hra], ...(p.allowanceParts?.length ? p.allowanceParts : [["Allowance", p.allowance] as [string, number]]), ...([["Incentive", p.incentive], ["Arrears", p.arrears], ["Overtime", p.otAmount]] as [string, number][]).filter(([, v]) => Number(v) > 0)];
             const ded: [string, number][] = [["PF", p.pfEmployee], ["ESI", p.esiEmployee], ["Professional Tax", p.professionalTax], ["Income Tax (TDS)", p.estimatedTax], ["Loan EMI", p.loanDeduction], [`Loss of Pay (${p.lwpDays} day${p.lwpDays === 1 ? "" : "s"})`, p.lwpDeduction]];
             return (
               <div key={p.id} className={card}>

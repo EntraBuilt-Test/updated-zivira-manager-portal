@@ -3,7 +3,7 @@
 // Dec 2026 -- first-login gate (same file in the Field app and the Manager app).
 // A new joiner (HR added them -> onboarding started) sees ONLY this screen until done:
 //   1. Set your own password (replaces the temporary one from the welcome mail)
-//   2. Onboarding details: Personal, Address, Education, Previous Company, Bank, PF / ESI
+//   2. Onboarding details: Personal, Address & Emergency, Education, Previous Company, Family, Referral, Bank, PF / ESI
 //   3. Documents upload, then Submit -> goes to HR's Onboarding Pipeline
 // If HR rejects a document later, the app blocks again until it is re-uploaded and submitted.
 import { useCallback, useEffect, useState } from "react";
@@ -24,6 +24,8 @@ type OnboardingRow = {
   experience?: Record<string, string>[];
   bank?: Record<string, string> | null;
   statutory?: Record<string, string> | null;
+  family?: Record<string, string>[];
+  references?: Record<string, string>[];
   documents: Doc[];
 };
 export type GateApi = {
@@ -35,10 +37,15 @@ export type GateApi = {
   submit: () => Promise<{ data: OnboardingRow }>;
 };
 
-type Section = "personal" | "address" | "education" | "experience" | "bank" | "statutory";
-type FieldDef = { key: string; label: string; required?: boolean; type?: "text" | "date" | "select"; options?: string[]; test?: (v: string) => boolean; message?: string; upper?: boolean; digits?: number };
-const SECTIONS: { key: Section; title: string; optional?: boolean; fields: FieldDef[] }[] = [
+type Section = "personal" | "address" | "education" | "experience" | "family" | "references" | "bank" | "statutory";
+type ListSection = "family" | "references";
+type FieldDef = { key: string; label: string; required?: boolean; type?: "text" | "date" | "select"; options?: string[]; test?: (v: string) => boolean; message?: string; upper?: boolean; digits?: number; hint?: string };
+// Dec 2026 -- the onboarding form collects what the HR profile tabs show (Personal, Job, Pay & Benefits,
+// Statutory), so the employee's profile is filled the moment they submit.
+// list sections (Family, Referral) take several rows: min = rows that must be filled, max = rows allowed.
+const SECTIONS: { key: Section; title: string; optional?: boolean; list?: { min: number; max: number; item: string }; fields: FieldDef[] }[] = [
   { key: "personal", title: "Personal Details", fields: [
+    { key: "title", label: "Title", type: "select", options: ["Mr.", "Ms.", "Mrs.", "Dr."] },
     { key: "firstName", label: "First Name", required: true },
     { key: "lastName", label: "Last Name", required: true },
     { key: "dob", label: "Date of Birth", required: true, type: "date" },
@@ -46,30 +53,62 @@ const SECTIONS: { key: Section; title: string; optional?: boolean; fields: Field
     { key: "mobile", label: "Mobile Number", required: true, digits: 10, test: (v) => /^\d{10}$/.test(v), message: "Enter a 10-digit mobile number" },
     { key: "personalEmail", label: "Personal Email", test: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), message: "Enter a valid email" },
     { key: "bloodGroup", label: "Blood Group", type: "select", options: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] },
-    { key: "emergencyContact", label: "Emergency Contact Number", digits: 10, test: (v) => /^\d{10}$/.test(v), message: "Enter a 10-digit number" }
+    { key: "fatherName", label: "Father's Name", required: true },
+    { key: "maritalStatus", label: "Marital Status", required: true, type: "select", options: ["Single", "Married", "Divorced", "Widowed"] },
+    { key: "spouseName", label: "Spouse Name (if married)" },
+    { key: "placeOfBirth", label: "Place of Birth" },
+    { key: "nationality", label: "Nationality", hint: "Indian" },
+    { key: "religion", label: "Religion" },
+    { key: "physicallyChallenged", label: "Physically Challenged?", type: "select", options: ["No", "Yes"] }
   ] },
-  { key: "address", title: "Address", fields: [
-    { key: "address", label: "Address", required: true },
+  { key: "address", title: "Address & Emergency Contact", fields: [
+    { key: "address", label: "Permanent Address", required: true },
     { key: "city", label: "City", required: true },
     { key: "state", label: "State", required: true },
-    { key: "pincode", label: "Pincode", required: true, digits: 6, test: (v) => /^\d{6}$/.test(v), message: "Enter a 6-digit pincode" }
+    { key: "pincode", label: "Pincode", required: true, digits: 6, test: (v) => /^\d{6}$/.test(v), message: "Enter a 6-digit pincode" },
+    { key: "presentAddress", label: "Present Address (leave empty if same as permanent)" },
+    { key: "presentCity", label: "Present City" },
+    { key: "presentState", label: "Present State" },
+    { key: "presentPincode", label: "Present Pincode", digits: 6, test: (v) => /^\d{6}$/.test(v), message: "Enter a 6-digit pincode" },
+    { key: "emergencyContactName", label: "Emergency Contact Person", required: true },
+    { key: "emergencyRelationship", label: "Relationship", required: true, type: "select", options: ["Father", "Mother", "Spouse", "Brother", "Sister", "Son", "Daughter", "Friend", "Other"] },
+    { key: "emergencyContact", label: "Emergency Contact Number", required: true, digits: 10, test: (v) => /^\d{10}$/.test(v), message: "Enter a 10-digit number" }
   ] },
   { key: "education", title: "Education", fields: [
     { key: "qualification", label: "Highest Qualification", required: true },
     { key: "institution", label: "College / Institution" },
-    { key: "yearOfPassing", label: "Year of Passing", digits: 4, test: (v) => /^(19|20)\d{2}$/.test(v), message: "Enter a year like 2020" }
+    { key: "yearOfPassing", label: "Year of Passing", digits: 4, test: (v) => /^(19|20)\d{2}$/.test(v), message: "Enter a year like 2020" },
+    { key: "grade", label: "Grade / Percentage" }
   ] },
   { key: "experience", title: "Previous Company", optional: true, fields: [
     { key: "previousCompany", label: "Company Name" },
     { key: "designation", label: "Designation" },
     { key: "fromDate", label: "From", type: "date" },
-    { key: "toDate", label: "To", type: "date" }
+    { key: "toDate", label: "To", type: "date" },
+    { key: "reason", label: "Reason for Leaving" }
+  ] },
+  { key: "family", title: "Family Details", list: { min: 1, max: 6, item: "Family member" }, fields: [
+    { key: "name", label: "Full Name", required: true },
+    { key: "relationship", label: "Relationship", required: true, type: "select", options: ["Father", "Mother", "Spouse", "Brother", "Sister", "Son", "Daughter", "Other"] },
+    { key: "dob", label: "Date of Birth", type: "date" },
+    { key: "contactNumber", label: "Contact Number", digits: 10, test: (v) => /^\d{10}$/.test(v), message: "Enter a 10-digit number" },
+    { key: "profession", label: "Profession" }
+  ] },
+  { key: "references", title: "Referral Details", optional: true, list: { min: 0, max: 3, item: "Reference" }, fields: [
+    { key: "name", label: "Full Name", required: true },
+    { key: "relationship", label: "How do you know them?", type: "select", options: ["Family member", "Relative", "Friend", "Former colleague", "Former manager", "Zivira employee", "Other"] },
+    { key: "contactNumber", label: "Contact Number", required: true, digits: 10, test: (v) => /^\d{10}$/.test(v), message: "Enter a 10-digit number" },
+    { key: "email", label: "Email", test: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), message: "Enter a valid email" },
+    { key: "occupation", label: "Occupation / Company" },
+    { key: "address", label: "Address" }
   ] },
   { key: "bank", title: "Bank Details", fields: [
     { key: "accountHolderName", label: "Account Holder Name", required: true },
     { key: "accountNumber", label: "Account Number", required: true, test: (v) => /^\d{9,18}$/.test(v), message: "9 to 18 digits" },
     { key: "ifsc", label: "IFSC Code", required: true, upper: true, test: (v) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v), message: "11 characters, e.g. HDFC0001234" },
-    { key: "bankName", label: "Bank Name", required: true }
+    { key: "bankName", label: "Bank Name", required: true },
+    { key: "branch", label: "Branch" },
+    { key: "accountType", label: "Account Type", type: "select", options: ["Saving", "Current", "Salary"] }
   ] },
   { key: "statutory", title: "PF / ESI", optional: true, fields: [
     { key: "pfUan", label: "PF UAN (if any)", digits: 12, test: (v) => /^\d{12}$/.test(v), message: "UAN is 12 digits" },
@@ -88,7 +127,8 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
   const [gate, setGate] = useState<GateInfo | null>(null);
   const [row, setRow] = useState<OnboardingRow | null>(null);
   const [step, setStep] = useState(0); // 0..SECTIONS.length-1 = form, SECTIONS.length = documents
-  const [form, setForm] = useState<Record<Section, Record<string, string>>>({ personal: {}, address: {}, education: {}, experience: {}, bank: {}, statutory: {} });
+  const [form, setForm] = useState<Record<Section, Record<string, string>>>({ personal: {}, address: {}, education: {}, experience: {}, family: {}, references: {}, bank: {}, statutory: {} });
+  const [lists, setLists] = useState<Record<ListSection, Record<string, string>[]>>({ family: [{}], references: [] });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
@@ -104,8 +144,10 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
       setForm({
         personal: { ...(o.personal ?? {}) }, address: { ...(o.address ?? {}) },
         education: { ...(o.education?.[0] ?? {}) }, experience: { ...(o.experience?.[0] ?? {}) },
+        family: {}, references: {},
         bank: { ...(o.bank ?? {}) }, statutory: { ...(o.statutory ?? {}) }
       });
+      setLists({ family: o.family?.length ? o.family.map((r) => ({ ...r })) : [{}], references: (o.references ?? []).map((r) => ({ ...r })) });
       // jump straight to documents when something was rejected
       if (g.rejected.length) setStep(SECTIONS.length);
     }
@@ -182,6 +224,82 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
     </div>
   );
 
+  if (sec && sec.list) {
+    const key = sec.key as ListSection;
+    const rows = lists[key];
+    const filled = (r: Record<string, string>) => sec.fields.some((f) => (r[f.key] ?? "").trim());
+    const rowErrs = rows.map((r) => {
+      const out: Record<string, string> = {};
+      if (!filled(r)) return out;
+      for (const f of sec.fields) {
+        const v = (r[f.key] ?? "").trim();
+        if (!v) { if (f.required) out[f.key] = "Required"; continue; }
+        if (f.test && !f.test(f.upper ? v.toUpperCase() : v)) out[f.key] = f.message ?? "Check this value";
+      }
+      return out;
+    });
+    const setCell = (i: number, k: string, v: string) => setLists((p) => ({ ...p, [key]: p[key].map((r, j) => (j === i ? { ...r, [k]: v } : r)) }));
+    const next = async () => {
+      setError("");
+      if (rowErrs.some((e) => Object.keys(e).length)) return setError("Please fill / correct the highlighted fields.");
+      const keep = rows.filter(filled).map((r) => { const o: Record<string, string> = {}; for (const f of sec.fields) { const v = (r[f.key] ?? "").trim(); if (v) o[f.key] = f.upper ? v.toUpperCase() : v; } return o; });
+      if (keep.length < sec.list!.min) return setError(`Please add at least ${sec.list!.min} ${sec.list!.item.toLowerCase()}.`);
+      setBusy(true);
+      try { const r = await api.saveOnboarding({ [key]: keep }); setRow(r.data); setStep(step + 1); window.scrollTo(0, 0); }
+      catch (e) { setError(e instanceof Error ? e.message : "Unable to save"); }
+      finally { setBusy(false); }
+    };
+    return (
+      <div className="min-h-screen bg-slate-50 px-4 py-8" style={{ ["--gate-accent" as string]: accent }}>
+        <div className="max-w-md mx-auto">
+          {header}
+          {progress}
+          <div className={card}>
+            <h2 className="text-lg font-bold text-slate-900 mb-1">{sec.title}{sec.optional ? <span className="text-xs font-normal text-slate-400"> (fill if applicable)</span> : null}</h2>
+            <p className="text-xs text-slate-500 mb-4">{sec.list.min ? `Add at least ${sec.list.min}. ` : ""}Fields marked * are required.</p>
+            {errBox}
+            {rows.map((r, i) => (
+              <div key={i} className="mb-4 pb-3 border-b border-slate-100">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-semibold" style={{ color: accent }}>{sec.list!.item} {i + 1}</span>
+                  {rows.length > Math.max(1, sec.list!.min) || (sec.list!.min === 0) ? (
+                    <button type="button" className="text-xs text-red-600 underline" onClick={() => setLists((p) => ({ ...p, [key]: p[key].filter((_, j) => j !== i) }))}>Remove</button>
+                  ) : null}
+                </div>
+                {sec.fields.map((f) => {
+                  const v = r[f.key] ?? "";
+                  const bad = error && rowErrs[i][f.key];
+                  return (
+                    <label key={f.key} className="block mb-3 text-sm font-medium text-slate-700">{f.label}{f.required ? " *" : ""}
+                      {f.type === "select" ? (
+                        <select className={`${input} mt-1 ${bad ? "border-red-500" : "border-slate-300"}`} value={v} onChange={(e) => setCell(i, f.key, e.target.value)}>
+                          <option value="">Select</option>{f.options!.map((o) => <option key={o} value={o}>{o}</option>)}
+                        </select>
+                      ) : (
+                        <input type={f.type === "date" ? "date" : "text"} inputMode={f.digits ? "numeric" : undefined} maxLength={f.digits}
+                          className={`${input} mt-1 ${bad ? "border-red-500" : "border-slate-300"}`} value={v}
+                          onChange={(e) => setCell(i, f.key, f.digits ? e.target.value.replace(/\D/g, "") : e.target.value)} />
+                      )}
+                      {bad ? <span className="block text-xs text-red-600 mt-0.5">{rowErrs[i][f.key]}</span> : null}
+                    </label>
+                  );
+                })}
+              </div>
+            ))}
+            {rows.length < sec.list.max && (
+              <button type="button" className="w-full h-10 mb-3 rounded-lg border border-dashed text-sm font-semibold" style={{ borderColor: accent, color: accent }}
+                onClick={() => setLists((p) => ({ ...p, [key]: [...p[key], {}] }))}>+ Add {rows.length ? "another" : "a"} {sec.list.item.toLowerCase()}</button>
+            )}
+            <div className="flex gap-2 mt-2">
+              {step > 0 && <button type="button" onClick={() => { setError(""); setStep(step - 1); }} className="flex-1 h-11 rounded-lg border border-slate-300 text-slate-700 font-semibold">Back</button>}
+              <button type="button" disabled={busy} onClick={() => void next()} className="flex-1 h-11 rounded-lg text-white font-semibold disabled:opacity-60" style={accentStyle}>{busy ? "Saving…" : "Save & Next"}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (sec) {
     const errs = errorsOf(sec);
     const next = async () => {
@@ -219,7 +337,7 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
                       <option value="">Select</option>{f.options!.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   ) : (
-                    <input type={f.type === "date" ? "date" : "text"} inputMode={f.digits ? "numeric" : undefined} maxLength={f.digits}
+                    <input type={f.type === "date" ? "date" : "text"} inputMode={f.digits ? "numeric" : undefined} maxLength={f.digits} placeholder={f.hint}
                       className={`${input} mt-1 ${bad ? "border-red-500" : "border-slate-300"}`} value={v}
                       onChange={(e) => set(f.digits ? e.target.value.replace(/\D/g, "") : f.upper ? e.target.value.toUpperCase() : e.target.value)} />
                   )}
