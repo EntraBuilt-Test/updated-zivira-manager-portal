@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiClient, clearToken, type ManagerNotice, gateApi } from "@/lib/api-client";
-import { OnboardingGate } from "@/components/onboarding-gate";
+import { OnboardingGate, ResignationReminder } from "@/components/onboarding-gate";
 import { InfoAnnouncements } from "@/components/info-popups";
 
 // Round G item 3 — the bell dropdown preview used to render 3 hardcoded
@@ -189,6 +189,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="h-screen w-full flex flex-col overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 transition-colors duration-200">
+      <ResignationReminder api={gateApi} accent="#0d9488" />
       {/* TopBar */}
       <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 z-30 px-4 sm:px-6 flex items-center justify-between flex-shrink-0 shadow-sm">
         <div className="flex items-center space-x-3 sm:space-x-4">

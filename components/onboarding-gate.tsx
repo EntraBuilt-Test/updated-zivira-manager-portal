@@ -14,7 +14,46 @@ export type GateInfo = {
   onboardingId: string | null;
   needsOnboarding: boolean;
   rejected: { name: string; reason: string }[];
+  // Dec 2026 -- Resignation Letter: due within 15 days of joining; after that the app is locked until uploaded
+  resignation?: { required: boolean; pending: boolean; deadline: string | null; daysLeft: number | null; overdue: boolean };
 };
+const RESIGNATION_DOC = "Resignation Letter";
+const dmy = (iso: string | null | undefined) => { if (!iso) return ""; const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`; };
+
+// Slim reminder shown inside the app while the resignation letter is still due (not yet overdue),
+// with its own Upload button.
+export function ResignationReminder({ api, accent }: { api: Pick<GateApi, "gate" | "uploadDocument">; accent: string }) {
+  const [r, setR] = useState<GateInfo["resignation"] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const load = useCallback(() => { api.gate().then((g) => setR(g.data.resignation ?? null)).catch(() => setR(null)); }, [api]);
+  useEffect(() => { load(); }, [load]);
+  if (!r || !r.pending || r.overdue) return msg ? <div className="px-4 py-2 text-xs font-medium" style={{ background: "#ecfdf5", color: "#047857" }}>{msg}</div> : null;
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > MAX_BYTES) { setMsg(`${file.name} is larger than 3 MB.`); return; }
+    setBusy(true);
+    try {
+      const fileData = await new Promise<string>((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(String(fr.result)); fr.onerror = () => reject(new Error("Could not read the file")); fr.readAsDataURL(file); });
+      await api.uploadDocument(RESIGNATION_DOC, { fileName: file.name, fileData, fileType: file.type || "application/octet-stream", fileSize: file.size });
+      setMsg("Resignation letter uploaded. Thank you!"); load();
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Upload failed"); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="px-4 py-2 text-xs font-medium flex items-center gap-2" style={{ background: "#fff7ed", color: "#9a3412", borderBottom: "1px solid #fdba74" }}>
+      <span className="flex-1">
+        Upload your <strong>Resignation Letter</strong> (previous company) by <strong>{dmy(r.deadline)}</strong>
+        {r.daysLeft !== null ? ` - ${Math.max(0, r.daysLeft)} day${r.daysLeft === 1 ? "" : "s"} left` : ""}. After that the app is locked until it is uploaded.
+        {msg ? <span className="block text-red-700">{msg}</span> : null}
+      </span>
+      <label className="shrink-0 inline-flex items-center h-8 px-3 rounded-lg text-white font-semibold cursor-pointer" style={{ background: accent }}>
+        {busy ? "Uploading…" : "Upload"}
+        <input type="file" accept="image/*,application/pdf" className="hidden" disabled={busy} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
+    </div>
+  );
+}
 type Doc = { name: string; status: string; fileName?: string | null; rejectReason?: string | null };
 type OnboardingRow = {
   status: string;
@@ -117,7 +156,7 @@ const SECTIONS: { key: Section; title: string; optional?: boolean; list?: { min:
     { key: "aadhaarNumber", label: "Aadhaar Number", digits: 12, test: (v) => /^\d{12}$/.test(v), message: "12 digits" }
   ] }
 ];
-const OPTIONAL_DOCS = new Set(["Experience Letter"]);
+const OPTIONAL_DOCS = new Set(["Experience Letter", RESIGNATION_DOC]);
 const MAX_BYTES = 3 * 1024 * 1024;
 
 const card = "bg-white rounded-2xl border border-slate-200 shadow-sm p-5";
@@ -148,8 +187,8 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
         bank: { ...(o.bank ?? {}) }, statutory: { ...(o.statutory ?? {}) }
       });
       setLists({ family: o.family?.length ? o.family.map((r) => ({ ...r })) : [{}], references: (o.references ?? []).map((r) => ({ ...r })) });
-      // jump straight to documents when something was rejected
-      if (g.rejected.length) setStep(SECTIONS.length);
+      // jump straight to documents when something was rejected or the resignation letter is overdue
+      if (g.rejected.length || g.resignation?.overdue) setStep(SECTIONS.length);
     }
   }, [api, onDone]);
   useEffect(() => { refresh().catch((e) => setError(e instanceof Error ? e.message : "Unable to load")); }, [refresh]);
@@ -368,6 +407,39 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
     } catch (e) { setError(e instanceof Error ? e.message : "Upload failed"); }
     finally { setUploading(""); }
   };
+  // already submitted: only the overdue resignation letter keeps the app locked
+  if (gate.resignation?.overdue && (row.status === "SUBMITTED" || row.status === "COMPLETED")) {
+    const d = row.documents.find((x) => x.name === RESIGNATION_DOC) ?? { name: RESIGNATION_DOC, status: "PENDING" };
+    const done = d.status === "UPLOADED" || d.status === "VERIFIED";
+    return (
+      <div className="min-h-screen bg-slate-50 px-4 py-8" style={{ ["--gate-accent" as string]: accent }}>
+        <div className="max-w-md mx-auto">
+          {header}
+          <div className={card}>
+            <h2 className="text-lg font-bold text-slate-900 mb-1">Resignation Letter needed</h2>
+            <p className="text-sm text-slate-600 mb-4">
+              Your 15 days to upload the resignation letter from your previous company ended on <strong>{dmy(gate.resignation.deadline)}</strong>.
+              Please upload it to continue using the app.
+            </p>
+            {errBox}
+            <div className="rounded-lg border border-slate-200 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-slate-800">{RESIGNATION_DOC} *</span>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={done ? { background: "#eff6ff", color: "#1d4ed8" } : { background: "#fef2f2", color: "#b91c1c" }}>{done ? "Uploaded" : d.status === "REJECTED" ? "Rejected - upload again" : "Not uploaded"}</span>
+              </div>
+              {d.fileName ? <div className="text-[11px] text-slate-500 truncate mt-0.5">{d.fileName}</div> : null}
+              <label className="mt-2 inline-flex items-center justify-center h-9 px-3 rounded-lg border text-xs font-semibold cursor-pointer" style={{ borderColor: accent, color: accent }}>
+                {uploading === RESIGNATION_DOC ? "Uploading…" : done ? "Replace" : "Upload"}
+                <input type="file" accept="image/*,application/pdf" className="hidden" disabled={!!uploading} onChange={(e) => { void upload(RESIGNATION_DOC, e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+            </div>
+            <button type="button" disabled={!done || busy} onClick={() => { setBusy(true); refresh().catch((e) => setError(e instanceof Error ? e.message : "Unable to continue")).finally(() => setBusy(false)); }}
+              className="w-full h-11 mt-4 rounded-lg text-white font-semibold disabled:opacity-60" style={accentStyle}>{busy ? "Checking…" : "Continue"}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const missing = row.documents.filter((d) => (d.status === "PENDING" && !OPTIONAL_DOCS.has(d.name)) || d.status === "REJECTED").map((d) => d.name);
   const submit = async () => {
     setError("");
@@ -396,6 +468,11 @@ export function OnboardingGate({ api, accent, appName, onDone, onSignOut }: { ap
         <div className={card}>
           <h2 className="text-lg font-bold text-slate-900 mb-1">Documents</h2>
           <p className="text-xs text-slate-500 mb-4">Photo or PDF, up to 3 MB each. Experience Letter only if you worked before.</p>
+          {form.experience.previousCompany ? (
+            <p className="text-xs mb-4 rounded-lg px-3 py-2" style={{ background: "#fff7ed", color: "#9a3412", border: "1px solid #fdba74" }}>
+              <strong>Resignation Letter</strong> (from {form.experience.previousCompany}): upload now, or within <strong>15 days of joining</strong>{gate.resignation?.deadline ? ` (by ${dmy(gate.resignation.deadline)})` : ""}. After that the app is locked until it is uploaded.
+            </p>
+          ) : null}
           {errBox}
           <div className="flex flex-col gap-2">
             {row.documents.map((d) => (
